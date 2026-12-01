@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 from pathlib import Path
 
 import pytest
@@ -8,6 +9,7 @@ from anti_slop_python import check_source
 from anti_slop_python.checker import check_file
 from anti_slop_python.cli import main
 from anti_slop_python.configuration import ModuleSizeSettings
+from anti_slop_python.rules.too_complex_function import _cognitive_complexity
 
 _COMPLEX_FUNCTION = """\
 def deeply_nested(items: list[dict[str, int]], target: int) -> int:
@@ -32,6 +34,142 @@ def simple(items: list[dict[str, int]], target: int) -> int:
 """
 
 
+def _score(source: str) -> int:
+    tree = ast.parse(source)
+    node = next(
+        child
+        for child in ast.walk(tree)
+        if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef))
+    )
+    is_method = any(
+        isinstance(parent, ast.ClassDef) and node in parent.body
+        for parent in ast.walk(tree)
+    )
+    return _cognitive_complexity(node, is_method=is_method)
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("def f(x: int) -> int:\n    return x\n", 0),
+        (
+            "def f(x: int) -> int:\n"
+            "    if x == 1:\n"
+            "        return 1\n"
+            "    elif x == 2:\n"
+            "        return 2\n"
+            "    else:\n"
+            "        return 3\n",
+            3,
+        ),
+        (
+            "def f(a: bool, b: bool) -> int:\n"
+            "    if a:\n"
+            "        if b:\n"
+            "            return 1\n"
+            "    return 0\n",
+            3,
+        ),
+        (
+            "def f(xs: list[int]) -> int:\n"
+            "    for x in xs:\n"
+            "        if x:\n"
+            "            break\n"
+            "    else:\n"
+            "        return 1\n"
+            "    return 0\n",
+            4,
+        ),
+        (
+            "def f(x: str) -> int:\n"
+            "    try:\n"
+            "        return int(x)\n"
+            "    except ValueError:\n"
+            "        return 0\n"
+            "    except TypeError:\n"
+            "        return -1\n"
+            "    else:\n"
+            "        return 1\n"
+            "    finally:\n"
+            "        pass\n",
+            3,
+        ),
+        (
+            "def f(x: int) -> str:\n"
+            "    match x:\n"
+            "        case 1:\n"
+            "            return 'a'\n"
+            "        case 2 if x > 0:\n"
+            "            return 'b'\n"
+            "        case _:\n"
+            "            return 'c'\n",
+            1,
+        ),
+        (
+            "def f(a: bool, b: bool) -> int:\n    return (1 if b else 2) if a else 3\n",
+            3,
+        ),
+        (
+            "def f(a: bool, b: bool, c: bool) -> bool:\n    return a and b and c\n",
+            1,
+        ),
+        (
+            "def f(a: bool, b: bool, c: bool) -> bool:\n    return a and b or c\n",
+            2,
+        ),
+        (
+            "def f(a: bool, b: bool, c: bool) -> bool:\n    return a and (b and c)\n",
+            1,
+        ),
+        (
+            "def f(a: bool, b: bool, c: bool) -> bool:\n"
+            "    return a and not (b and c)\n",
+            2,
+        ),
+        (
+            "def f(x: int) -> int:\n"
+            "    def g(y: int) -> int:\n"
+            "        if y:\n"
+            "            return 1\n"
+            "        return 0\n"
+            "    return g(x)\n",
+            2,
+        ),
+        (
+            "def dec(fn: object) -> object:\n"
+            "    def wrapper(x: int) -> int:\n"
+            "        if x:\n"
+            "            return 1\n"
+            "        return 0\n"
+            "    return wrapper\n",
+            1,
+        ),
+        (
+            "def f(n: int) -> int:\n"
+            "    if n <= 1:\n"
+            "        return 1\n"
+            "    return n * f(n - 1)\n",
+            2,
+        ),
+        (
+            "class Counter:\n"
+            "    def count(self, n: int) -> int:\n"
+            "        if n <= 0:\n"
+            "            return 0\n"
+            "        return 1 + self.count(n - 1)\n",
+            2,
+        ),
+        (
+            "def f(xs: list[int]) -> list[int]:\n"
+            "    return sorted(xs, key=lambda x: x if x > 0 else -x)\n",
+            2,
+        ),
+    ],
+)
+def test_cognitive_complexity_scoring(source: str, expected: int) -> None:
+    assert _score(source) == expected
+
+
 def test_accepts_function_at_or_below_default_limit() -> None:
     assert check_source(_SIMPLE_FUNCTION, "example.py") == []
 
@@ -43,7 +181,7 @@ def test_rejects_function_above_default_limit() -> None:
     diagnostic = diagnostics[0]
     assert diagnostic.path == Path("example.py")
     assert (diagnostic.line, diagnostic.column, diagnostic.code) == (1, 1, "SPY004")
-    assert diagnostic.message == ("`deeply_nested` has cognitive complexity 21 (> 15)")
+    assert diagnostic.message == "`deeply_nested` has cognitive complexity 21 (> 15)"
     assert str(diagnostic).splitlines()[1:] == [
         "  Reduce nesting with early returns and guard clauses.",
         "  Extract cohesive helper functions with clear inputs and return values.",
@@ -52,15 +190,15 @@ def test_rejects_function_above_default_limit() -> None:
     ]
 
 
-def test_ignores_inline_complexipy_noqa_comments() -> None:
-    source = _COMPLEX_FUNCTION.replace("-> int:\n", "-> int:  # noqa: complexipy\n", 1)
+def test_ignores_inline_noqa_comments() -> None:
+    source = _COMPLEX_FUNCTION.replace("-> int:\n", "-> int:  # noqa: SPY004\n", 1)
 
     diagnostics = check_source(source, "example.py")
 
     assert [item.code for item in diagnostics] == ["SPY004"]
 
 
-def test_reports_method_qualified_name_and_line() -> None:
+def test_reports_method_qualified_name_and_position() -> None:
     source = (
         "class Pricing:\n"
         "    def evaluate(self, items: list[dict[str, int]], target: int) -> int:\n"
@@ -77,9 +215,13 @@ def test_reports_method_qualified_name_and_line() -> None:
     diagnostics = check_source(source, "pricing.py")
 
     assert len(diagnostics) == 1
-    assert (diagnostics[0].line, diagnostics[0].code) == (2, "SPY004")
+    assert (diagnostics[0].line, diagnostics[0].column, diagnostics[0].code) == (
+        2,
+        5,
+        "SPY004",
+    )
     assert diagnostics[0].message == (
-        "`Pricing::evaluate` has cognitive complexity 21 (> 15)"
+        "`Pricing.evaluate` has cognitive complexity 21 (> 15)"
     )
 
 

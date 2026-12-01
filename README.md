@@ -125,7 +125,7 @@ Native `anti-slop-python` rules cover some checks that Ruff does not provide:
 | SPY001 | `no-any-containers` | `dict`, `list`, `set`, or `tuple` parameterized with `Any` (including their `typing` aliases) |
 | SPY002 | `no-dynamic-attribute-access` | Calls to `getattr()`, `setattr()`, or `delattr()` |
 | SPY003 | `too-many-module-lines` | Modules over 500 physical lines, or test modules over 1,500; both limits are configurable |
-| SPY004 | `too-complex-function` | Functions or methods with cognitive complexity over 15 (via `complexipy`); limit is configurable |
+| SPY004 | `too-complex-function` | Functions or methods with cognitive complexity over 15; limit is configurable |
 
 ### Ruff-backed policy
 
@@ -347,9 +347,8 @@ directory for additional test patterns. Invalid file configuration raises
 
 ### SPY004 — Limit cognitive complexity
 
-`SPY004` uses [`complexipy`](https://github.com/rohaquinlop/complexipy) to flag
-functions and methods with cognitive complexity above 15 by default (matching
-SonarQube's default threshold).
+`SPY004` flags functions and methods with cognitive complexity above 15 by
+default (matching SonarQube's default threshold).
 
 Ruff's [`C901`](https://docs.astral.sh/ruff/rules/complex-structure/) counts
 cyclomatic complexity (branch count), which treats flat `if` chains and deeply
@@ -357,10 +356,9 @@ nested loops the same. Cognitive complexity penalizes nesting and breaks in
 linear control flow, so it catches functions that stay under `C901` but are
 still hard to trace.
 
-Like other native rules, `SPY004` does not support inline `noqa` or
-`# noqa: complexipy` suppressions. It applies the same limit to production and
-test modules. Override the threshold in `pyproject.toml` if a project needs a
-different limit:
+Like other native rules, `SPY004` does not support inline `noqa` suppressions.
+It applies the same limit to production and test modules. Override the threshold
+in `pyproject.toml` if a project needs a different limit:
 
 ```toml
 [tool.anti-slop-python]
