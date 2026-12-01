@@ -29,13 +29,13 @@ def _git(directory: Path, *arguments: str) -> None:
 @pytest.mark.parametrize(
     ("previous_tag", "tag_at_head", "expected_tag", "is_new"),
     [
-        (None, False, "v0.2.0", "true"),
-        ("v0.1.1", False, "v0.2.0", "true"),
-        ("v0.1.99", False, "v0.2.0", "true"),
-        ("v0.2.0", False, "v0.2.1", "true"),
+        (None, False, "v0.3.0", "true"),
+        ("v0.2.1", False, "v0.3.0", "true"),
+        ("v0.2.99", False, "v0.3.0", "true"),
+        ("v0.3.0", False, "v0.3.1", "true"),
         ("v0.3.5", False, "v0.3.6", "true"),
         ("v1.0.0", False, "v1.0.1", "true"),
-        ("v0.2.0", True, "v0.2.0", "false"),
+        ("v0.3.0", True, "v0.3.0", "false"),
     ],
 )
 def test_workflow_selects_next_release(

@@ -52,7 +52,7 @@ The repository includes hook metadata. Add this entry to
 ```yaml
 repos:
   - repo: https://github.com/ruarfff/anti-slop-python
-    rev: v0.2.0
+    rev: v0.3.0
     hooks:
       - id: anti-slop-python
 ```
@@ -71,7 +71,7 @@ parts of a project:
 ```yaml
 repos:
   - repo: https://github.com/ruarfff/anti-slop-python
-    rev: v0.2.0
+    rev: v0.3.0
     hooks:
       - id: anti-slop-python
         files: ^(?:src/a-specific-module/|tests/tests-for-that-module/)
@@ -90,7 +90,7 @@ To adopt the module-size limit incrementally, add a hook-level `exclude` in
 ```yaml
 repos:
   - repo: https://github.com/ruarfff/anti-slop-python
-    rev: v0.2.0  # Replace with the release to use.
+    rev: v0.3.0  # Replace with the release to use.
     hooks:
       - id: anti-slop-python
         exclude: ^(?:src/legacy/reporting\.py|tests/test_legacy_reporting\.py)$
