@@ -6,7 +6,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 _TEST_NAMES = ("test_*.py", "*_test.py", "conftest.py")
-_OPTIONS = {"max-module-lines", "max-test-module-lines", "test-file-patterns"}
+_OPTIONS = {
+    "max-module-lines",
+    "max-test-module-lines",
+    "max-cognitive-complexity",
+    "test-file-patterns",
+}
 
 
 class ConfigurationError(ValueError):
@@ -17,6 +22,7 @@ class ConfigurationError(ValueError):
 class ModuleSizeSettings:
     max_module_lines: int = 500
     max_test_module_lines: int = 1500
+    max_cognitive_complexity: int = 15
     test_file_patterns: tuple[str, ...] = ()
     root: Path = Path(".")
 
@@ -84,6 +90,9 @@ def _read_settings(path: Path) -> ModuleSizeSettings | None:
         max_module_lines=_positive_integer(options, "max-module-lines", 500, path),
         max_test_module_lines=_positive_integer(
             options, "max-test-module-lines", 1500, path
+        ),
+        max_cognitive_complexity=_positive_integer(
+            options, "max-cognitive-complexity", 15, path
         ),
         test_file_patterns=_test_patterns(options.get("test-file-patterns", []), path),
         root=path.parent,

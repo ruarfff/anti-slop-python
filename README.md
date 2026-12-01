@@ -125,6 +125,7 @@ Native `anti-slop-python` rules cover some checks that Ruff does not provide:
 | SPY001 | `no-any-containers` | `dict`, `list`, `set`, or `tuple` parameterized with `Any` (including their `typing` aliases) |
 | SPY002 | `no-dynamic-attribute-access` | Calls to `getattr()`, `setattr()`, or `delattr()` |
 | SPY003 | `too-many-module-lines` | Modules over 500 physical lines, or test modules over 1,500; both limits are configurable |
+| SPY004 | `too-complex-function` | Functions or methods with cognitive complexity over 15 (via `complexipy`); limit is configurable |
 
 ### Ruff-backed policy
 
@@ -307,6 +308,7 @@ Set the limits and add test-helper paths in `pyproject.toml`:
 [tool.anti-slop-python]
 max-module-lines = 500
 max-test-module-lines = 1500
+max-cognitive-complexity = 15
 test-file-patterns = ["tests/**", "specs/**"]
 ```
 
@@ -342,6 +344,31 @@ For Python callers, `check_file()` discovers configuration automatically.
 `settings=` argument to supply custom values. The `root` field sets the base
 directory for additional test patterns. Invalid file configuration raises
 `ConfigurationError` when calling `check_file()` directly.
+
+### SPY004 — Limit cognitive complexity
+
+`SPY004` uses [`complexipy`](https://github.com/rohaquinlop/complexipy) to flag
+functions and methods with cognitive complexity above 15 by default (matching
+SonarQube's default threshold).
+
+Ruff's [`C901`](https://docs.astral.sh/ruff/rules/complex-structure/) counts
+cyclomatic complexity (branch count), which treats flat `if` chains and deeply
+nested loops the same. Cognitive complexity penalizes nesting and breaks in
+linear control flow, so it catches functions that stay under `C901` but are
+still hard to trace.
+
+Like other native rules, `SPY004` does not support inline `noqa` or
+`# noqa: complexipy` suppressions. It applies the same limit to production and
+test modules. Override the threshold in `pyproject.toml` if a project needs a
+different limit:
+
+```toml
+[tool.anti-slop-python]
+max-cognitive-complexity = 15
+```
+
+When `SPY004` triggers, flatten nesting with early returns or guard clauses, or
+extract cohesive helpers with clear inputs and return types.
 
 ### ANN — Keep function contracts explicit
 

@@ -24,6 +24,7 @@ classifiers = [
 ]
 keywords = ["linter", "pre-commit", "ruff", "code-quality", "architecture", "anti-slop"]
 dependencies = [
+    "complexipy>=9.0,<10",
     "ruff>=0.16.5,<0.17",
 ]
 

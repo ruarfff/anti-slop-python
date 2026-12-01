@@ -59,24 +59,33 @@ def _collect_imports(tree: ast.AST) -> dict[str, str]:
     imports: dict[str, str] = {}
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
-            for alias in node.names:
-                local_name = alias.asname or alias.name.split(".", 1)[0]
-                target = alias.name if alias.asname else local_name
-                imports[local_name] = target
+            _record_import(node, imports)
         elif isinstance(node, ast.ImportFrom):
-            dots = "." * (node.level or 0)
-            if node.module:
-                module_prefix = f"{dots}{node.module}."
-            elif dots:
-                module_prefix = f"{dots}"
-            else:
-                module_prefix = ""
-            for alias in node.names:
-                if alias.name == "*":
-                    continue
-                local_name = alias.asname or alias.name
-                imports[local_name] = f"{module_prefix}{alias.name}"
+            _record_import_from(node, imports)
     return imports
+
+
+def _record_import(node: ast.Import, imports: dict[str, str]) -> None:
+    for alias in node.names:
+        local_name = alias.asname or alias.name.split(".", 1)[0]
+        target = alias.name if alias.asname else local_name
+        imports[local_name] = target
+
+
+def _record_import_from(node: ast.ImportFrom, imports: dict[str, str]) -> None:
+    module_prefix = _import_from_prefix(node)
+    for alias in node.names:
+        if alias.name == "*":
+            continue
+        local_name = alias.asname or alias.name
+        imports[local_name] = f"{module_prefix}{alias.name}"
+
+
+def _import_from_prefix(node: ast.ImportFrom) -> str:
+    dots = "." * (node.level or 0)
+    if node.module:
+        return f"{dots}{node.module}."
+    return dots
 
 
 def _dotted_name(node: ast.AST) -> str | None:
