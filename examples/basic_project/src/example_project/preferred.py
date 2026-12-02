@@ -63,3 +63,17 @@ def parse_user_id(value: str) -> int:
         return int(value)
     except ValueError:
         return 0
+
+
+def find_matching_discount(orders: list[dict[str, int]], target_sku: int) -> int:
+    """Flatten nested checks with guard clauses to keep control flow readable."""
+
+    total_discount = 0
+    for order in orders:
+        if not order["active"] or not (0 <= target_sku < order["count"]):
+            continue
+        multiplier = 2 if order["priority"] > 1 else 1
+        candidate = order["discount"] * multiplier
+        if candidate > 0:
+            total_discount += candidate
+    return total_discount

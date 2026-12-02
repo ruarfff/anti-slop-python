@@ -104,6 +104,12 @@ _GUIDANCE: dict[str, tuple[str, ...]] = {
         "Do not compress code, remove useful comments, split at arbitrary line counts,",
         "or move unrelated code into a generic helpers module to satisfy this limit.",
     ),
+    "SPY004": (
+        "Reduce nesting with early returns and guard clauses.",
+        "Extract cohesive helper functions with clear inputs and return values.",
+        "Preserve edge cases and behavior; do not hide control flow in lambdas"
+        " or raise the limit.",
+    ),
     "C901": (
         "Simplify the decision model; extract cohesive operations"
         " with explicit inputs.",

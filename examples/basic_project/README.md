@@ -1,7 +1,7 @@
 # Basic rule demonstration
 
 This small project demonstrates the current `anti-slop-python` policy. The
-`violations.py` module contains seven intentional native and Ruff-backed
+`violations.py` module contains eight intentional native and Ruff-backed
 violations. The `preferred.py` module shows clearer alternatives for those rules.
 `order_report.py` demonstrates `SPY003` with an oversized working module.
 `order_report_refactored/` contains the result of a coding-agent refactoring
@@ -19,6 +19,7 @@ public re-export through `__all__`.
 | `SPY001` | Replace a container of `Any` with a specific element type |
 | `SPY002` | Replace dynamic attribute access with direct access |
 | `SPY003` | Refactor the oversized `order_report.py` module |
+| `SPY004` | Flatten deeply nested control flow with guard clauses |
 | `ANN001`, `ANN002`, `ANN003` | Annotate parameters, `*args`, and `**kwargs` |
 | `ANN201`, `ANN202`, `ANN204`, `ANN205`, `ANN206` | Annotate function and method returns |
 | `ANN401` | Replace an `Any` parameter with its actual type |
@@ -35,7 +36,7 @@ From the repository root, scan the project explicitly:
 $ uv run anti-slop-python examples/basic_project
 ```
 
-The command reports 18 diagnostics: seven from `violations.py`, nine from
+The command reports 19 diagnostics: eight from `violations.py`, nine from
 `annotation_violations.py`, `SPY003` from `order_report.py`, and `F403` from
 `wildcard_violations.py`. It exits with status 1. `preferred.py`,
 `explicit_exports.py`, and `order_report_refactored/` produce no diagnostics:

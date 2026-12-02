@@ -118,3 +118,19 @@ def parse_user_id(value: str) -> int:
         return int(value)
     except Exception:
         return 0
+
+
+def find_matching_discount(orders: list[dict[str, int]], target_sku: int) -> int:
+    """SPY004: deep nesting raises cognitive complexity even with few branches."""
+
+    total_discount = 0
+    for order in orders:
+        if order["active"]:
+            discount = order["discount"]
+            for item_id in range(order["count"]):
+                if item_id == target_sku:
+                    multiplier = 2 if order["priority"] > 1 else 1
+                    candidate = discount * multiplier
+                    if candidate > 0:
+                        total_discount += candidate
+    return total_discount

@@ -22,11 +22,12 @@ def test_basic_example_demonstrates_every_policy_rule(
     codes = {line.split()[1] for line in diagnostics}
 
     assert exit_code == 1
-    assert len(diagnostics) == 18
+    assert len(diagnostics) == 19
     assert codes == {
         "SPY001",
         "SPY002",
         "SPY003",
+        "SPY004",
         "BLE001",
         "C901",
         "E722",
@@ -47,6 +48,7 @@ def test_basic_example_demonstrates_every_policy_rule(
         "SPY001": "Do not remove annotations or hide Any behind aliases",
         "SPY002": "Do not replace this call with __dict__, vars()",
         "SPY003": "Separate distinct responsibilities into cohesive modules",
+        "SPY004": "Reduce nesting with early returns and guard clauses",
         "C901": "Preserve edge cases; do not hide branches in lambdas",
         "PLR0915": "Do not pack statements onto fewer lines",
         "TID251": "Do not hide the banned API behind aliases",
