@@ -27,33 +27,30 @@ jobs:
       url: https://pypi.org/p/anti-slop-python
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       - name: Setup uv
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.12.3"
+          version: "0.13.15"
+          python-version: "3.15"
           enable-cache: true
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
 
       - name: Run verification checks
         run: |
+          uv run --locked --isolated --python 3.11 pytest
           uv sync --locked --dev
-          uv run ruff format --check .
-          uv run ruff check .
-          uv run pytest
-          uv run anti-slop-python src tests
+          uv run --locked ruff format --check .
+          uv run --locked ruff check .
+          uv run --locked pytest
+          uv run --locked anti-slop-python src tests
 
       - name: Determine next release version
         id: release_version
         run: |
-          python3 - << 'EOF' >> "$GITHUB_OUTPUT"
+          uv run --locked python3 - << 'EOF' >> "$GITHUB_OUTPUT"
           import re
           import subprocess
 

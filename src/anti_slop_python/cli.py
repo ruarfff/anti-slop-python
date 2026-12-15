@@ -52,7 +52,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     for notice in ruff_result.notices:
         print(f"anti-slop-python policy notice: {notice}", file=sys.stderr)
 
-    diagnostics.extend(ruff_result.diagnostics)
+    # Keep Ruff's target-version errors when the native parser accepts the file.
+    syntax_errors = {item.path for item in diagnostics if item.code == "SyntaxError"}
+    diagnostics.extend(
+        item
+        for item in ruff_result.diagnostics
+        if item.code != "invalid-syntax" or item.path not in syntax_errors
+    )
     for diagnostic in sorted(diagnostics):
         print(diagnostic)
     return 1 if diagnostics else 0

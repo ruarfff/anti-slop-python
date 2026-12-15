@@ -9,6 +9,8 @@ from anti_slop_python import check_source
     "source",
     [
         "from typing import Any\nvalue: dict[str, Any]\n",
+        "from typing import Any\nvalue: frozendict[str, Any]\n",
+        "from builtins import frozendict as Frozen\nvalue: Frozen[str, Any]\n",
         "from typing import Any\nvalue: list[Any]\n",
         "from typing import Any\nvalue: set[Any]\n",
         "from typing import Any\nvalue: tuple[Any, ...]\n",
@@ -32,6 +34,8 @@ def test_reports_any_containers(source: str) -> None:
     "source",
     [
         "value: dict[str, object]\n",
+        "value: frozendict[str, int]\n",
+        "from custom import frozendict\nvalue: frozendict[str, Any]\n",
         "value: list[str]\n",
         "from somewhere import Any\nvalue: list[Any]\n",
         "from typing import Any\nvalue: Result[Any]\n",

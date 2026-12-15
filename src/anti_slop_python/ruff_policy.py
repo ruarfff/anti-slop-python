@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 import tomllib
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -51,6 +52,7 @@ class RuffFailure(RuntimeError):
 @dataclass(frozen=True)
 class RuffSettings:
     enabled_rules: frozenset[str]
+    has_target_version: bool
     max_complexity: int
     max_statements: int
     banned_apis: frozenset[str]
@@ -59,11 +61,17 @@ class RuffSettings:
     path: Path | None
 
 
+@dataclass(frozen=True)
+class _DirectorySettings:
+    ruff: Path | None = None
+    project: Path | None = None
+
+
 def settings_scopes(
     files: Sequence[Path],
 ) -> tuple[tuple[Path | None, tuple[Path, ...]], ...]:
     scopes: dict[Path | None, list[Path]] = {}
-    config_cache: dict[Path, Path | None] = {}
+    config_cache: dict[Path, _DirectorySettings] = {}
     for file in files:
         scopes.setdefault(ruff_config_for(file, config_cache), []).append(file)
     return tuple(
@@ -74,40 +82,47 @@ def settings_scopes(
 def configuration_arguments(path: Path | None) -> tuple[str, ...]:
     if path is None:
         return ("--isolated",)
+    if path.name != "pyproject.toml":
+        # Discover ruff.toml from the project root so Ruff also reads requires-python.
+        return ()
     return ("--config", str(path))
 
 
-def ruff_config_for(file: Path, cache: dict[Path, Path | None]) -> Path | None:
-    return ruff_config_for_directory(file.resolve().parent, cache)
+def ruff_config_for(file: Path, cache: dict[Path, _DirectorySettings]) -> Path | None:
+    # A metadata-only pyproject must not hide an enclosing Ruff configuration.
+    project = None
+    for directory in file.resolve().parents:
+        if directory not in cache:
+            cache[directory] = _directory_settings(directory)
+        settings = cache[directory]
+        if settings.ruff is not None:
+            return settings.ruff
+        if project is None:
+            project = settings.project
+    return project
 
 
-def ruff_config_for_directory(
-    directory: Path, cache: dict[Path, Path | None]
-) -> Path | None:
-    if directory in cache:
-        return cache[directory]
-
+def _directory_settings(directory: Path) -> _DirectorySettings:
     for filename in (".ruff.toml", "ruff.toml"):
         candidate = directory / filename
         if candidate.is_file():
-            cache[directory] = candidate
-            return candidate
+            return _DirectorySettings(ruff=candidate)
 
     pyproject = directory / "pyproject.toml"
-    if pyproject.is_file():
-        try:
-            configuration = tomllib.loads(pyproject.read_text())
-        except (OSError, tomllib.TOMLDecodeError):
-            cache[directory] = pyproject
-            return pyproject
-        tool = configuration.get("tool")
-        if isinstance(tool, dict) and isinstance(tool.get("ruff"), dict):
-            cache[directory] = pyproject
-            return pyproject
-    parent = directory.parent
-    resolved = None if parent == directory else ruff_config_for_directory(parent, cache)
-    cache[directory] = resolved
-    return resolved
+    try:
+        with pyproject.open("rb") as stream:
+            configuration = tomllib.load(stream)
+    except FileNotFoundError:
+        return _DirectorySettings()
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+        return _DirectorySettings(ruff=pyproject)
+    tool = configuration.get("tool")
+    if isinstance(tool, dict) and isinstance(tool.get("ruff"), dict):
+        return _DirectorySettings(ruff=pyproject)
+    project = configuration.get("project")
+    if isinstance(project, dict) and "requires-python" in project:
+        return _DirectorySettings(project=pyproject)
+    return _DirectorySettings()
 
 
 def parse_settings(output: str) -> RuffSettings:
@@ -122,6 +137,9 @@ def parse_settings(output: str) -> RuffSettings:
     raw_path = _optional_setting_value(output, "Settings path:")
     return RuffSettings(
         enabled_rules=enabled_rules,
+        has_target_version=(
+            _setting_value(output, "linter.unresolved_target_version") != "none"
+        ),
         max_complexity=int(_setting_value(output, "linter.mccabe.max_complexity")),
         max_statements=int(_setting_value(output, "linter.pylint.max_statements")),
         banned_apis=frozenset(api for api, _ in banned_api_messages),
@@ -139,6 +157,9 @@ def default_arguments(settings: RuffSettings) -> tuple[str, ...]:
         if not any(_selector_matches(code, selector) for selector in ignored_selectors)
     ]
     arguments: list[str] = []
+    if not settings.has_target_version:
+        # Match the native parser, capped at the latest target supported by Ruff.
+        arguments.extend(["--target-version", f"py3{min(sys.version_info.minor, 15)}"])
     if default_rules:
         arguments.extend(["--extend-select", ",".join(default_rules)])
     if not _configuration_defines_any(

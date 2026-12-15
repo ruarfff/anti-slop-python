@@ -8,6 +8,8 @@ from anti_slop_python.rules.base import Rule, RuleContext
 
 _CONTAINERS = {
     "dict",
+    "frozendict",
+    "builtins.frozendict",
     "list",
     "set",
     "tuple",

@@ -43,7 +43,7 @@ def check_file(
     try:
         with tokenize.open(source_path) as source_file:
             source = source_file.read()
-    except (OSError, SyntaxError) as error:
+    except (OSError, SyntaxError, UnicodeDecodeError) as error:
         return [
             Diagnostic(
                 path=source_path,
