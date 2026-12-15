@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import pytest
@@ -55,6 +56,34 @@ def test_returns_zero_when_no_violations(
 
     assert main([str(source)]) == 0
     assert capsys.readouterr().out == ""
+
+
+@pytest.mark.skipif(sys.version_info < (3, 15), reason="Requires Python 3.15 syntax")
+def test_checks_lazy_imports_and_unpacking_comprehensions(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "pyproject.toml").write_text('[tool.ruff]\ntarget-version = "py315"\n')
+    source = tmp_path / "example.py"
+    source.write_text(
+        "lazy import typing as t\n"
+        "lazy from builtins import getattr as read\n"
+        "\n"
+        'MISSING = sentinel("MISSING")\n'
+        "payload: frozendict[str, t.Any]\n"
+        "\n\n"
+        "def flatten(rows: list[object], name: str):\n"
+        "    return [*read(row, name) for row in rows]\n"
+    )
+
+    assert main([str(source)]) == 1
+    captured = capsys.readouterr()
+    findings = [
+        line.removeprefix(str(source)).split()[1]
+        for line in captured.out.splitlines()
+        if line.startswith(str(source))
+    ]
+    assert findings == ["SPY001", "ANN201", "SPY002"]
+    assert captured.err == ""
 
 
 def test_async_blocking_finding_explains_impact_and_repair(
@@ -157,7 +186,23 @@ def test_syntax_error_returns_one(
     exit_code = main([str(source)])
 
     assert exit_code == 1
-    assert "SyntaxError invalid syntax" in capsys.readouterr().out
+    output = capsys.readouterr().out
+    assert "SyntaxError invalid syntax" in output
+    assert "invalid-syntax" not in output
+
+
+@pytest.mark.skipif(sys.version_info < (3, 15), reason="Requires Python 3.15 syntax")
+def test_rejects_unpacking_comprehension_for_older_ruff_target(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "pyproject.toml").write_text('[tool.ruff]\ntarget-version = "py314"\n')
+    source = tmp_path / "example.py"
+    source.write_text("items = [*part for part in [[1], [2]]]\n")
+
+    assert main([str(source)]) == 1
+    output = capsys.readouterr().out
+    assert "invalid-syntax" in output
+    assert "Python 3.14" in output
 
 
 def test_policy_notice_does_not_change_exit_code(

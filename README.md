@@ -11,6 +11,8 @@ It doesn't try to tell whether a human or an LLM wrote the code. The rules just 
 
 ## Setup
 
+The linter runs on Python 3.11 through 3.15. Its native rules use the parser from the Python interpreter that runs the linter. For Python 3.15 syntax like `lazy import` or unpacking in comprehensions, run `uvx --python 3.15 anti-slop-python .` or set `language_version: python3.15` on the pre-commit hook.
+
 ### Agent skill
 
 If you want a coding agent to wire this up for you, the repo includes an `install-anti-slop-python` skill via the [`skills` CLI](https://github.com/vercel-labs/skills) (see its [supported agents](https://github.com/vercel-labs/skills#supported-agents)):
@@ -70,7 +72,7 @@ These cover checks Ruff doesn't provide:
 
 | Rule | Name | What it flags |
 | --- | --- | --- |
-| `SPY001` | `no-any-containers` | `dict`, `list`, `set`, or `tuple` parameterized with `Any` (including `typing` and `typing_extensions` aliases) |
+| `SPY001` | `no-any-containers` | `dict`, `frozendict`, `list`, `set`, or `tuple` parameterized with `Any` (including `typing` and `typing_extensions` aliases) |
 | `SPY002` | `no-dynamic-attribute-access` | Calls to `getattr()`, `setattr()`, or `delattr()` |
 | `SPY003` | `too-many-module-lines` | Modules over 500 physical lines, or test modules over 1,500 (both configurable) |
 | `SPY004` | `too-complex-function` | Functions or methods with cognitive complexity over 15 (configurable) |
@@ -122,6 +124,8 @@ All four options are optional, and the three limits must be positive integers. `
 For each file, the checker walks up from its directory to the nearest `pyproject.toml` containing `[tool.anti-slop-python]`. A nearer table replaces a parent table, with omitted keys falling back to defaults. Invalid options exit with status `2`.
 
 ### Ruff overrides and policy notices
+
+Ruff uses your project's `target-version` or infers it from `requires-python`. If neither is set, `anti-slop-python` targets the Python version running the linter. Set `target-version = "py315"` in `[tool.ruff]` to tell Ruff that your code can use the new `frozendict` and `sentinel` builtins.
 
 You don't need any Ruff config to run `anti-slop-python`. If your project already has a [Ruff config](https://docs.astral.sh/ruff/configuration/) (`pyproject.toml`, `ruff.toml`, or `.ruff.toml`), your settings take precedence: `ignore`, `extend-ignore`, `per-file-ignores`, custom thresholds, exclusions, and `# noqa` all work as usual, with relative paths resolved from that config file's directory.
 

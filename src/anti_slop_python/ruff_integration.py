@@ -158,8 +158,6 @@ def _parse_diagnostics(
         if not isinstance(item, dict):
             continue
         filename = Path(str(item.get("filename", "<unknown>")))
-        if item.get("code") == "invalid-syntax" and filename.resolve() in display_paths:
-            continue
         location = item.get("location")
         if not isinstance(location, dict):
             raise RuffFailure("Ruff returned a diagnostic without a source location")
